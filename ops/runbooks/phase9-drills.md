@@ -6,6 +6,18 @@ Run these drills only in an approved isolated acceptance environment. Never incl
 
 Record release digest, environment identifier, operator role, UTC and Asia/Bangkok timestamps, approved RPO/RTO targets, correlation IDs, start/end times, observed recovery, result, follow-up owner, and sanitized artifact path.
 
+Copy `ops/phase9/acceptance-record.example.json` outside the repository, replace every
+placeholder with approved references, and keep only HTTPS evidence links—never embed
+credentials or raw evidence. Validate the completed record before sign-off:
+
+```powershell
+python scripts/phase9_acceptance_gate.py C:\approved-evidence\phase9-acceptance.json
+```
+
+The validator fails unless every dependency has an owner and acceptance environment,
+both browser viewports pass, restore stays inside RPO/RTO, every outage alerts and
+recovers, and all four required roles approve the release.
+
 ## Backup and Restore
 
 1. Quiesce mutations or record the backup consistency timestamp.

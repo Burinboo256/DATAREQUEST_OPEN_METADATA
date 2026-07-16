@@ -12,6 +12,13 @@ See [`docs/post-phase8-development-roadmap.md`](docs/post-phase8-development-roa
 
 See [`docs/phase9-production-readiness.md`](docs/phase9-production-readiness.md) for implemented Phase 9 controls, live certification commands, external dependencies, and acceptance sign-off status.
 
+For formal Phase 9 closure, copy
+[`ops/phase9/acceptance-record.example.json`](ops/phase9/acceptance-record.example.json),
+fill it with sanitized organization evidence, and run
+`python scripts/phase9_acceptance_gate.py <acceptance-record.json>`. The gate requires
+all owners/environments, release certification, browser smoke, drills, and four-role
+sign-off; the example intentionally fails until those external activities are complete.
+
 ## Workflow APIs
 
 ```text

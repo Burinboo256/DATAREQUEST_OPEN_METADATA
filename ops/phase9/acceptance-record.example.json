@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "release": {
+    "git_sha": "REQUIRED",
+    "backend_image_digest": "REQUIRED",
+    "frontend_image_digest": "REQUIRED",
+    "ci_run_url": "REQUIRED",
+    "acceptance_base_url": "REQUIRED",
+    "environment_id": "REQUIRED",
+    "completed_at": "REQUIRED"
+  },
+  "dependencies": {
+    "tls": {
+      "owner": "UNASSIGNED",
+      "acceptance_environment": "UNASSIGNED",
+      "evidence_url": "REQUIRED",
+      "status": "pending"
+    },
+    "openmetadata": {
+      "owner": "UNASSIGNED",
+      "acceptance_environment": "UNASSIGNED",
+      "evidence_url": "REQUIRED",
+      "status": "pending"
+    },
+    "authentication": {
+      "owner": "UNASSIGNED",
+      "acceptance_environment": "UNASSIGNED",
+      "evidence_url": "REQUIRED",
+      "status": "pending"
+    },
+    "malware_scanner": {
+      "owner": "UNASSIGNED",
+      "acceptance_environment": "UNASSIGNED",
+      "evidence_url": "REQUIRED",
+      "status": "pending"
+    },
+    "smtp": {
+      "owner": "UNASSIGNED",
+      "acceptance_environment": "UNASSIGNED",
+      "evidence_url": "REQUIRED",
+      "status": "pending"
+    },
+    "secret_manager": {
+      "owner": "UNASSIGNED",
+      "acceptance_environment": "UNASSIGNED",
+      "evidence_url": "REQUIRED",
+      "status": "pending"
+    },
+    "backup": {
+      "owner": "UNASSIGNED",
+      "acceptance_environment": "UNASSIGNED",
+      "evidence_url": "REQUIRED",
+      "status": "pending"
+    },
+    "monitoring": {
+      "owner": "UNASSIGNED",
+      "acceptance_environment": "UNASSIGNED",
+      "evidence_url": "REQUIRED",
+      "status": "pending"
+    }
+  },
+  "certification": {
+    "status": "pending",
+    "executed_at": "REQUIRED",
+    "evidence_url": "REQUIRED"
+  },
+  "browser_smoke": {
+    "status": "pending",
+    "desktop_passed": false,
+    "mobile_passed": false,
+    "evidence_url": "REQUIRED"
+  },
+  "drills": {
+    "backup_restore": {
+      "status": "pending",
+      "approved_rpo_minutes": 0,
+      "observed_rpo_minutes": 0,
+      "approved_rto_minutes": 0,
+      "observed_rto_minutes": 0,
+      "evidence_url": "REQUIRED"
+    },
+    "rollback": {
+      "status": "pending",
+      "evidence_url": "REQUIRED"
+    },
+    "outages": {
+      "openmetadata": {
+        "status": "pending",
+        "alert_observed": false,
+        "recovered": false,
+        "evidence_url": "REQUIRED"
+      },
+      "authentication": {
+        "status": "pending",
+        "alert_observed": false,
+        "recovered": false,
+        "evidence_url": "REQUIRED"
+      },
+      "smtp": {
+        "status": "pending",
+        "alert_observed": false,
+        "recovered": false,
+        "evidence_url": "REQUIRED"
+      },
+      "malware_scanner": {
+        "status": "pending",
+        "alert_observed": false,
+        "recovered": false,
+        "evidence_url": "REQUIRED"
+      },
+      "postgresql": {
+        "status": "pending",
+        "alert_observed": false,
+        "recovered": false,
+        "evidence_url": "REQUIRED"
+      }
+    }
+  },
+  "signoffs": {
+    "security": {
+      "approver_reference": "UNASSIGNED",
+      "decision": "pending",
+      "signed_at": "REQUIRED",
+      "evidence_url": "REQUIRED"
+    },
+    "data_governance": {
+      "approver_reference": "UNASSIGNED",
+      "decision": "pending",
+      "signed_at": "REQUIRED",
+      "evidence_url": "REQUIRED"
+    },
+    "operations": {
+      "approver_reference": "UNASSIGNED",
+      "decision": "pending",
+      "signed_at": "REQUIRED",
+      "evidence_url": "REQUIRED"
+    },
+    "application_owner": {
+      "approver_reference": "UNASSIGNED",
+      "decision": "pending",
+      "signed_at": "REQUIRED",
+      "evidence_url": "REQUIRED"
+    }
+  }
+}
