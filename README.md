@@ -162,3 +162,5 @@ Seed content is synthetic and contains no real patient, employee, or customer re
 ## Production Deployment
 
 Production uses `docker-compose.production.yml`, builds the React SPA as static assets, disables mock auth and API documentation, and requires verified HTTPS integrations. It accepts OIDC, configured local authentication, or both. It does not seed data and does not deploy OpenMetadata. See `docs/production-deployment.md` and `docs/security-checklist.md` before rollout.
+
+For complete Thai VM installation, TLS, firewall, secrets, deployment, backup, upgrade, rollback, and acceptance procedures, see the [Ubuntu/Linux guide](PRODUCTION_VM_SETUP_TH.md) and [Windows guide](PRODUCTION_VM_SETUP_WINDOWS_TH.md).
