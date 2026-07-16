@@ -12,6 +12,8 @@ FROM development AS build
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.30.3-alpine AS production
+USER root
+RUN apk upgrade --no-cache
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY docker/default.conf /etc/nginx/conf.d/default.conf
 USER 101
