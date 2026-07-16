@@ -1,0 +1,187 @@
+name: Phase 9 CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: autogov_test
+          POSTGRES_USER: autogov_test
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U autogov_test -d autogov_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://autogov_test:ci-only-password@localhost:5432/autogov_test
+      OPENMETADATA_MOCK_MODE: "true"
+      MOCK_AUTH_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Reject disabled TLS verification
+        run: test "${NODE_TLS_REJECT_UNAUTHORIZED:-}" != "0"
+      - name: Install backend and audit tooling
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade "pip>=26.1.2" "setuptools>=83"
+          python -m pip install -e ".[dev]" pip-audit
+      - name: Static checks
+        working-directory: backend
+        run: ruff check app tests && mypy app
+      - name: Migrations and model drift
+        working-directory: backend
+        run: alembic upgrade head && alembic check
+      - name: Tests with coverage
+        working-directory: backend
+        run: python -m pytest -W error --cov=app --cov-report=term-missing
+      - name: Python dependency audit
+        working-directory: backend
+        run: pip-audit
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Reject disabled TLS verification
+        run: test "${NODE_TLS_REJECT_UNAUTHORIZED:-}" != "0"
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Dependency audit
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: Type, lint, unit, and production build
+        working-directory: frontend
+        run: npm run typecheck && npm run lint && npm test && npm run build
+
+  production-compose:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_DB: sidatareq
+      POSTGRES_USER: sidatareq
+      POSTGRES_PASSWORD: ci-production-shape-password
+      APP_SECRET_KEY: ci-production-shape-app-secret-value-1234567890
+      DATABASE_URL: postgresql+psycopg://sidatareq:ci-production-shape-password@postgres:5432/sidatareq
+      CORS_ORIGINS: https://sidatareq.example.org
+      ALLOWED_HOSTS: sidatareq.example.org
+      APP_FRONTEND_URL: https://sidatareq.example.org
+      METRICS_TOKEN: ci-production-shape-metrics-token-1234567890
+      OIDC_ISSUER_URL: https://identity.example.org
+      OIDC_CLIENT_ID: sidatareq
+      OIDC_CLIENT_SECRET: ci-production-shape-oidc-secret
+      OIDC_REDIRECT_URI: https://sidatareq.example.org/api/auth/oidc/callback
+      OPENMETADATA_BASE_URL: https://metadata.example.org
+      OPENMETADATA_API_TOKEN: ci-production-shape-openmetadata-token
+      MALWARE_SCANNER_URL: https://scanner.example.org/scan
+      MALWARE_SCANNER_TOKEN: ci-production-shape-scanner-token
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate production Compose
+        run: docker compose -f docker-compose.production.yml config --quiet
+      - name: Build production images
+        run: docker compose -f docker-compose.production.yml build backend frontend
+      - name: Verify production startup validation
+        run: >-
+          docker compose -f docker-compose.production.yml run --rm --no-deps backend
+          python -c "from app.core.config import get_settings; get_settings().validate_runtime()"
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install browser test dependencies
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Start isolated smoke stack
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+      - name: Wait for application health
+        run: |
+          for attempt in $(seq 1 60); do
+            curl --fail --silent http://127.0.0.1:8080/api/health && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Desktop and mobile browser smoke
+        working-directory: frontend
+        run: npm run e2e
+      - name: Capture service logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs --no-color
+      - name: Stop smoke stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml down -v
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-report
+          path: .cache/playwright-report
+          retention-days: 14
+
+  repository-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Install checksum-verified Trivy
+        env:
+          TRIVY_VERSION: 0.72.0
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl --fail --silent --show-error --location --output trivy.tar.gz "${base}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl --fail --silent --show-error --location --output checksums.txt "${base}/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz$" checksums.txt | awk '{print $1 "  trivy.tar.gz"}' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+          sudo install trivy /usr/local/bin/trivy
+      - name: Filesystem vulnerability, secret, and misconfiguration gate
+        run: trivy filesystem --exit-code 1 --severity HIGH,CRITICAL --scanners vuln,secret,misconfig .
+      - name: Build images for container scan
+        run: docker build -t sidatareq-backend:ci backend && docker build --target production -t sidatareq-frontend:ci frontend
+      - name: Container vulnerability gate
+        run: |
+          trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed sidatareq-backend:ci
+          trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed sidatareq-frontend:ci
+      - name: Generate CycloneDX SBOMs
+        run: |
+          trivy image --format cyclonedx --output backend.cdx.json sidatareq-backend:ci
+          trivy image --format cyclonedx --output frontend.cdx.json sidatareq-frontend:ci
+      - uses: actions/upload-artifact@v5
+        with:
+          name: phase9-sboms
+          path: "*.cdx.json"
+          retention-days: 90
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high

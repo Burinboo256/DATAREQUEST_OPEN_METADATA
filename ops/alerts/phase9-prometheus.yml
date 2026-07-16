@@ -1,0 +1,39 @@
+groups:
+  - name: sidatareq-phase9
+    rules:
+      - alert: SiDataReqIntegrationUnavailable
+        expr: sidatareq_integration_up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SiDataReq integration {{ $labels.component }} is unavailable"
+      - alert: SiDataReqServerErrors
+        expr: sum(rate(sidatareq_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: SiDataReq is returning sustained server errors
+      - alert: SiDataReqAuthorizationOrRateLimitSpike
+        expr: sum(increase(sidatareq_http_requests_total{status=~"401|403|429"}[10m])) > 50
+        labels:
+          severity: warning
+        annotations:
+          summary: Authentication, authorization, or rate-limit responses increased
+      - alert: SiDataReqIntegrationOperationFailure
+        expr: sum by (component) (increase(sidatareq_integration_failures_total[10m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "SiDataReq {{ $labels.component }} operations are failing"
+      - alert: SiDataReqAverageApiLatency
+        expr: >-
+          sum(rate(sidatareq_http_request_duration_seconds_sum[5m]))
+          / clamp_min(sum(rate(sidatareq_http_request_duration_seconds_count[5m])), 0.001)
+          > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Average SiDataReq API latency exceeded two seconds

@@ -1,0 +1,54 @@
+name: Signed production images
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  publish-sign-attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: sigstore/cosign-installer@v4.1.2
+      - name: Install checksum-verified Trivy
+        env:
+          TRIVY_VERSION: 0.72.0
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl --fail --silent --show-error --location --output trivy.tar.gz "${base}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl --fail --silent --show-error --location --output checksums.txt "${base}/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz$" checksums.txt | awk '{print $1 "  trivy.tar.gz"}' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+          sudo install trivy /usr/local/bin/trivy
+      - name: Authenticate to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+      - name: Build, push, sign, and attest images
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          repository="${REPOSITORY,,}"
+          for component in backend frontend; do
+            image="ghcr.io/${repository}/${component}:${REF_NAME}"
+            target_args=""
+            if [ "$component" = "frontend" ]; then target_args="--target production"; fi
+            docker build $target_args --label "org.opencontainers.image.revision=${GITHUB_SHA}" -t "$image" "$component"
+            digest=$(docker push "$image" | awk '/digest:/ {print $3}' | tail -1)
+            reference="${image}@${digest}"
+            trivy image --format cyclonedx --output "${component}.cdx.json" "$reference"
+            cosign sign --yes "$reference"
+            cosign attest --yes --predicate "${component}.cdx.json" --type cyclonedx "$reference"
+          done
+      - uses: actions/upload-artifact@v5
+        with:
+          name: signed-image-sboms
+          path: "*.cdx.json"
+          retention-days: 90

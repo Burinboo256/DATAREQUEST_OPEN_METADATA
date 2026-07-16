@@ -1,0 +1,8 @@
+services:
+  backend:
+    environment:
+      LOCAL_AUTH_ENABLED: "true"
+      LOCAL_AUTH_ALLOWED_DOMAINS: example.org
+      MOCK_AUTH_ENABLED: "true"
+      OPENMETADATA_MOCK_MODE: "true"
+      MALWARE_SCANNER_MODE: placeholder
