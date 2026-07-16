@@ -28,8 +28,8 @@ jobs:
       OPENMETADATA_MOCK_MODE: "true"
       MOCK_AUTH_ENABLED: "true"
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
           cache: pip
@@ -43,7 +43,7 @@ jobs:
           python -m pip install -e ".[dev]" pip-audit
       - name: Static checks
         working-directory: backend
-        run: ruff check app tests && mypy app
+        run: ruff check app tests ../scripts && mypy app
       - name: Migrations and model drift
         working-directory: backend
         run: alembic upgrade head && alembic check
@@ -57,8 +57,8 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22"
           cache: npm
@@ -96,7 +96,7 @@ jobs:
       MALWARE_SCANNER_URL: https://scanner.example.org/scan
       MALWARE_SCANNER_TOKEN: ci-production-shape-scanner-token
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
       - name: Validate production Compose
         run: docker compose -f docker-compose.production.yml config --quiet
       - name: Build production images
@@ -109,8 +109,8 @@ jobs:
   browser-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22"
           cache: npm
@@ -136,7 +136,7 @@ jobs:
       - name: Stop smoke stack
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml down -v
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
         with:
           name: playwright-report
@@ -146,7 +146,7 @@ jobs:
   repository-security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           fetch-depth: 0
       - name: Install checksum-verified Trivy
@@ -160,7 +160,15 @@ jobs:
           tar -xzf trivy.tar.gz trivy
           sudo install trivy /usr/local/bin/trivy
       - name: Filesystem vulnerability, secret, and misconfiguration gate
-        run: trivy filesystem --exit-code 1 --severity HIGH,CRITICAL --scanners vuln,secret,misconfig .
+        run: |
+          trivy filesystem --exit-code 0 --severity HIGH,CRITICAL --scanners vuln,secret,misconfig --format json --output trivy-fs.json .
+          python scripts/trivy_ci_gate.py trivy-fs.json --sanitized-output trivy-fs-sanitized.json
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: always()
+        with:
+          name: trivy-filesystem-report
+          path: trivy-fs-sanitized.json
+          retention-days: 14
       - name: Build images for container scan
         run: docker build -t sidatareq-backend:ci backend && docker build --target production -t sidatareq-frontend:ci frontend
       - name: Container vulnerability gate
@@ -171,7 +179,7 @@ jobs:
         run: |
           trivy image --format cyclonedx --output backend.cdx.json sidatareq-backend:ci
           trivy image --format cyclonedx --output frontend.cdx.json sidatareq-frontend:ci
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: phase9-sboms
           path: "*.cdx.json"
@@ -181,7 +189,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/dependency-review-action@v5
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
           fail-on-severity: high

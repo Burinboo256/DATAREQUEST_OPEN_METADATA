@@ -8,7 +8,13 @@ const users = {
 
 async function login(page: Page, userId: string) {
   await page.goto("/login");
+  const loginResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/auth/mock-login") && response.request().method() === "POST",
+  );
   await page.locator("#mock-login-user").selectOption(userId);
+  const loginResponse = await loginResponsePromise;
+  expect(loginResponse.ok(), await loginResponse.text()).toBeTruthy();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
@@ -23,9 +29,7 @@ test("Phase 9 production-critical browser smoke flow", async ({ page }) => {
   await logout(page);
 
   await login(page, users.requester);
-  const catalogResponse = await page.request.get(
-    "http://127.0.0.1:8000/api/catalog/search?q=&page=1&page_size=20",
-  );
+  const catalogResponse = await page.request.get("/api/catalog/search?q=&page=1&page_size=20");
   expect(catalogResponse.ok()).toBeTruthy();
   const catalog = (await catalogResponse.json()) as { items: unknown[] };
   expect(catalog.items.length).toBeGreaterThan(0);
@@ -60,9 +64,7 @@ test("Phase 9 production-critical browser smoke flow", async ({ page }) => {
   const requestId = page.url().split("/").pop();
   expect(requestId).toBeTruthy();
 
-  const detailResponse = await page.request.get(
-    `http://127.0.0.1:8000/api/requests/${requestId}`,
-  );
+  const detailResponse = await page.request.get(`/api/requests/${requestId}`);
   expect(detailResponse.ok()).toBeTruthy();
   const detail = (await detailResponse.json()) as { approvals: Array<{ id: string }> };
   expect(detail.approvals.length).toBeGreaterThan(0);

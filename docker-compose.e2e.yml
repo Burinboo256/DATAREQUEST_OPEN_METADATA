@@ -1,6 +1,7 @@
 services:
   backend:
     environment:
+      APP_FRONTEND_URL: http://127.0.0.1:8080
       LOCAL_AUTH_ENABLED: "true"
       LOCAL_AUTH_ALLOWED_DOMAINS: example.org
       MOCK_AUTH_ENABLED: "true"
