@@ -137,7 +137,7 @@ jobs:
       - name: Stop smoke stack
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml down -v
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: failure()
         with:
           name: playwright-report
@@ -164,7 +164,7 @@ jobs:
         run: |
           trivy filesystem --exit-code 0 --severity HIGH,CRITICAL --scanners vuln,secret,misconfig --format json --output trivy-fs.json .
           python scripts/trivy_ci_gate.py trivy-fs.json --sanitized-output trivy-fs-sanitized.json
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
           name: trivy-filesystem-report
@@ -180,7 +180,7 @@ jobs:
         run: |
           trivy image --format cyclonedx --output backend.cdx.json sidatareq-backend:ci
           trivy image --format cyclonedx --output frontend.cdx.json sidatareq-frontend:ci
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: phase9-sboms
           path: "*.cdx.json"
